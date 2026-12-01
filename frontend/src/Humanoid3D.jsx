@@ -5,6 +5,8 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry';
 import { Sky } from 'three/examples/jsm/objects/Sky';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer';
+import { useEyeControl } from './useEyeControl';
+
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass';
@@ -61,6 +63,11 @@ export default function Humanoid3D() {
   const actionTriggerRef = useRef(null);
   const driveTriggerRef = useRef(false);
   const activeCamRef = useRef('orbit');
+  const { videoRef, eyeEnabled, setEyeEnabled, eyeStatus, calibrateCenter } = useEyeControl(
+    virtualKeysRef,
+    () => { actionTriggerRef.current = 'TOGGLE_ITEM'; },
+    () => sendTransferLog('Operator-Eye', 'Gesture', 'EYE_TRIGGER', 0, 0)
+  );
 
   const switchCamera = (camId) => {
     activeCamRef.current = camId;
@@ -1314,13 +1321,43 @@ return (
         >
           ✋ Nehmen / Ablegen (E)
         </button>
-        <button
+               <button
           onClick={() => { driveTriggerRef.current = true; }}
           style={{ padding: '6px 12px', borderRadius: '6px', border: 'none', backgroundColor: isDriving ? '#ef4444' : '#f97316', color: '#fff', fontWeight: 'bold', cursor: 'pointer' }}
         >
           🚜 {isDriving ? 'Aussteigen (F)' : 'Stapler (F)'}
         </button>
       </div>
+
+      <div style={{ marginTop: '8px', paddingTop: '8px', borderTop: '1px solid #334155', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+ <button
+          onClick={() => setEyeEnabled((v) => !v)}
+          style={{ padding: '6px 10px', borderRadius: '6px', border: 'none', backgroundColor: eyeEnabled ? '#10b981' : '#6366f1', color: '#fff', fontWeight: 'bold', cursor: 'pointer', fontSize: '12px' }}
+        >
+          {eyeEnabled ? '👁️ Eye-Control: ON' : '👁️ Eye-Control: OFF'}
+        </button>
+        {eyeEnabled && (
+          <button
+            onClick={calibrateCenter}
+            style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid #38bdf8', backgroundColor: '#0f172a', color: '#38bdf8', fontWeight: 'bold', cursor: 'pointer', fontSize: '12px' }}
+          >
+            🎯 Центр
+          </button>
+        )}
+        <span style={{ fontSize: '11px', color: '#cbd5e1' }}>{eyeStatus}</span>
+      </div>
+
+      {eyeEnabled && (
+        <div style={{ marginTop: '8px', padding: '6px', borderRadius: '8px', backgroundColor: '#f8fafc', boxShadow: '0 0 24px rgba(248, 250, 252, 0.85)', width: '160px' }}>
+          <video
+            ref={videoRef}
+            muted
+            playsInline
+            style={{ width: '100%', borderRadius: '4px', transform: 'scaleX(-1)', display: 'block' }}
+          />
+        </div>
+      )}
+        
 </div>    {/* ВСТАВЛЯЙ D-PAD СЮДА (сразу перед <div ref={containerRef} ... />) */}
             {/* ЖИВОЙ ЖУРНАЛ SQLITE В HUD (ПРАВЫЙ ВЕРХНИЙ УГОЛ) */}
       <div style={{ position: 'absolute', top: 14, right: 14, zIndex: 10, backgroundColor: 'rgba(15, 23, 42, 0.88)', border: '1px solid #334155', borderRadius: '10px', padding: '10px 14px', color: '#f8fafc', fontFamily: 'monospace', width: '320px', fontSize: '11px' }}>
